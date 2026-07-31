@@ -1,0 +1,8 @@
+*.pyc
+__pycache__/
+squad.db
+*.db
+.env
+.DS_Store
+venv/
+env/
