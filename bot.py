@@ -3,6 +3,7 @@ import sqlite3
 import asyncio
 import logging
 import os
+import sys
 from datetime import datetime
 from aiogram import Bot, Dispatcher, types
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
@@ -10,19 +11,23 @@ from aiogram.contrib.middlewares.logging import LoggingMiddleware
 from aiogram.utils import executor
 
 # ========== НАСТРОЙКА ЛОГГИРОВАНИЯ ==========
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 # ========== КОНФИГ ==========
-TOKEN = os.getenv("8703734725:AAFblPYCdPMtJcVx747KiQVZnBWZskwyBP8")  # Токен из переменных окружения Render
+TOKEN = os.getenv("8703734725:AAFblPYCdPMtJcVx747KiQVZnBWZskwyBP8")
 if not TOKEN:
-    raise ValueError("BOT_TOKEN не найден! Добавь переменную окружения в Render.")
+    logger.error("BOT_TOKEN не найден! Добавь переменную окружения в Render.")
+    sys.exit(1)
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher(bot)
 dp.middleware.setup(LoggingMiddleware())
 
 # ========== БАЗА ДАННЫХ ==========
-# Используем постоянную директорию для Render
 DB_PATH = os.path.join(os.path.dirname(__file__), 'squad.db')
 
 conn = sqlite3.connect(DB_PATH, check_same_thread=False)
@@ -65,6 +70,7 @@ CREATE TABLE IF NOT EXISTS battle_state (
 ''')
 
 conn.commit()
+logger.info("✅ База данных инициализирована")
 
 # ========== ДАННЫЕ О ЮНИТАХ ==========
 UNITS = {
@@ -112,7 +118,6 @@ UNITS = {
     }
 }
 
-# Список врагов
 ENEMIES = [
     {"name": "Гоблин", "emoji": "👺", "hp": 30, "damage": (5, 12)},
     {"name": "Волк", "emoji": "🐺", "hp": 45, "damage": (8, 15)},
@@ -143,7 +148,6 @@ def update_player_stats(user_id, gold=None, exp=None):
         cursor.execute('UPDATE players SET gold=? WHERE user_id=?', (gold, user_id))
     if exp is not None:
         cursor.execute('UPDATE players SET exp=exp+? WHERE user_id=?', (exp, user_id))
-        # Проверка на повышение уровня
         cursor.execute('SELECT level, exp FROM players WHERE user_id=?', (user_id,))
         level, current_exp = cursor.fetchone()
         exp_needed = level * 50
@@ -216,26 +220,6 @@ def generate_enemy(user_id):
         "damage": (int(enemy["damage"][0] * scale), int(enemy["damage"][1] * scale))
     }
 
-def battle_round(player_power, enemy, player_id):
-    player_hp, player_damage = player_power
-    enemy_hp = enemy["hp"]
-    enemy_damage = random.randint(*enemy["damage"])
-    
-    player_attack = random.randint(1, player_damage)
-    enemy_hp -= player_attack
-    
-    if enemy_hp > 0:
-        player_hp -= enemy_damage
-    
-    return {
-        "player_hp": max(0, player_hp),
-        "enemy_hp": max(0, enemy_hp),
-        "player_damage": player_attack,
-        "enemy_damage": enemy_damage,
-        "victory": enemy_hp <= 0,
-        "defeat": player_hp <= 0
-    }
-
 # ========== КЛАВИАТУРЫ ==========
 def main_menu_keyboard():
     kb = InlineKeyboardMarkup(row_width=2)
@@ -265,7 +249,6 @@ async def start(message: types.Message):
     username = message.from_user.username or message.from_user.first_name
     register_user(user_id, username)
     
-    # Проверяем, есть ли уже отряд
     squad = get_squad(user_id)
     if not squad:
         starter_units = ["Лучница", "Король Варваров"]
@@ -297,7 +280,6 @@ async def daily_bonus(call: types.CallbackQuery):
             await call.answer("Ты уже получил сегодняшний бонус! Приходи завтра 🎁")
             return
     
-    # Даём бонус
     gold_bonus = random.randint(30, 60)
     exp_bonus = random.randint(10, 25)
     cursor.execute('UPDATE players SET gold=gold+?, exp=exp+?, last_daily=? WHERE user_id=?', 
@@ -394,7 +376,6 @@ async def start_battle(call: types.CallbackQuery):
         await call.answer("Нужно минимум 2 бойца для боя!")
         return
     
-    # Проверяем, есть ли незаконченный бой
     saved_battle = get_battle_state(user_id)
     if saved_battle:
         enemy = saved_battle['enemy']
@@ -451,7 +432,6 @@ async def battle_action(call: types.CallbackQuery):
     player_damage = battle_state['player_damage']
     defending = battle_state['defending']
     
-    # Ход игрока
     player_attack = 0
     
     if action == "attack":
@@ -486,7 +466,6 @@ async def battle_action(call: types.CallbackQuery):
         )
         return
     
-    # Ход врага
     enemy_damage = random.randint(*enemy['damage'])
     if defending:
         enemy_damage = enemy_damage // 2
@@ -507,7 +486,6 @@ async def battle_action(call: types.CallbackQuery):
         )
         return
     
-    # Сохраняем состояние боя
     save_battle_state(user_id, enemy, player_hp, player_damage, defending=False)
     
     squad = get_squad(user_id)
@@ -622,6 +600,7 @@ async def help_command(message: types.Message):
 # ========== ФЕЙК-СЕРВЕР ДЛЯ RENDER ==========
 from flask import Flask, jsonify
 import threading
+import time
 
 app = Flask(__name__)
 
@@ -635,7 +614,7 @@ def health_check():
 
 @app.route('/health')
 def health():
-    return jsonify({"status": "healthy"})
+    return jsonify({"status": "healthy", "uptime": "running"})
 
 def run_flask():
     port = int(os.environ.get('PORT', 10000))
@@ -646,14 +625,16 @@ def run_bot():
 
 # ========== ЗАПУСК ==========
 if __name__ == '__main__':
-    print("🤖 Squad Busters Bot запускается...")
-    print(f"📦 База данных: {DB_PATH}")
+    logger.info("🤖 Squad Busters Bot запускается...")
+    logger.info(f"📦 База данных: {DB_PATH}")
     
     # Запускаем Flask в отдельном потоке
     flask_thread = threading.Thread(target=run_flask, daemon=True)
     flask_thread.start()
-    print(f"✅ Фейк-сервер запущен на порту {os.environ.get('PORT', 10000)}")
+    logger.info(f"✅ Фейк-сервер запущен на порту {os.environ.get('PORT', 10000)}")
     
-    # Запускаем бота
-    print("✅ Бот запущен и готов к работе!")
+    # Даём время на запуск Flask
+    time.sleep(1)
+    
+    logger.info("✅ Бот запущен и готов к работе!")
     run_bot()
