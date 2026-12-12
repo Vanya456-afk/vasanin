@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#130f18">
+  <title>Новый мессенджер</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="rail">
+      <div class="brand-mark">m<span>.</span></div>
+      <button class="rail-btn active" title="Сообщения">▤</button>
+      <button class="rail-btn" title="Друзья">♧</button>
+      <button class="rail-btn" title="Группы">◉</button>
+      <button class="rail-btn" title="Каналы">⌁</button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" title="Настройки">⚙</button>
+      <div class="avatar me">Я</div>
+    </aside>
+
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div>
+          <div class="eyebrow">ВАШЕ ПРОСТРАНСТВО</div>
+          <h1>Сообщения</h1>
+        </div>
+        <button class="icon-btn" title="Новое сообщение" id="newChat">＋</button>
+      </div>
+      <label class="search">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="Поиск диалогов">
+        <kbd>⌘ K</kbd>
+      </label>
+      <div class="filter-row">
+        <button class="filter active">Все</button>
+        <button class="filter">Непрочитанные</button>
+        <button class="filter">Избранное</button>
+      </div>
+      <div class="section-label">НЕДАВНИЕ</div>
+      <div class="chat-list" id="chatList">
+        <button class="chat-item selected" data-chat="mira">
+          <div class="avatar a1">М<span class="online"></span></div>
+          <div class="chat-meta"><div class="chat-top"><b>Мира</b><time>18:42</time></div><p>Уже посмотрела! Очень красиво ✨</p></div>
+          <i class="unread"></i>
+        </button>
+        <button class="chat-item" data-chat="team">
+          <div class="avatar a2">К</div>
+          <div class="chat-meta"><div class="chat-top"><b>Команда</b><time>17:56</time></div><p>Алекс: отправил макет</p></div>
+        </button>
+        <button class="chat-item" data-chat="alex">
+          <div class="avatar a3">А<span class="online"></span></div>
+          <div class="chat-meta"><div class="chat-top"><b>Алекс</b><time>16:20</time></div><p>Договорились, до связи!</p></div>
+        </button>
+        <button class="chat-item" data-chat="design">
+          <div class="avatar a4">D</div>
+          <div class="chat-meta"><div class="chat-top"><b>Design Club</b><time>Вчера</time></div><p>Новый пост в канале</p></div>
+        </button>
+        <button class="chat-item" data-chat="saved">
+          <div class="avatar saved">✦</div>
+          <div class="chat-meta"><div class="chat-top"><b>Избранное</b><time>Пн</time></div><p>Заметки и сохранённые сообщения</p></div>
+        </button>
+      </div>
+      <div class="sidebar-footer">
+        <div class="avatar me small">Я</div>
+        <div class="profile-copy"><b>Мой профиль</b><span>@myusername</span></div>
+        <button class="dots">•••</button>
+      </div>
+    </aside>
+
+    <main class="conversation">
+      <header class="conversation-head">
+        <div class="contact">
+          <div class="avatar a1" id="headAvatar">М</div>
+          <div><b id="headName">Мира</b><span id="headStatus"><i class="status-dot"></i> в сети</span></div>
+        </div>
+        <div class="head-actions">
+          <button class="icon-btn" title="Поиск в чате">⌕</button>
+          <button class="icon-btn" title="Звонок">♧</button>
+          <button class="icon-btn" title="Информация">ⓘ</button>
+        </div>
+      </header>
+      <div class="messages-area" id="messagesArea">
+        <div class="date-divider"><span>СЕГОДНЯ</span></div>
+        <div class="message-row"><div class="avatar a1 tiny">М</div><div><div class="bubble incoming">Привет! Как продвигается наш проект?</div><time class="msg-time">18:36</time></div></div>
+        <div class="message-row mine"><div><div class="bubble outgoing">Отлично! Сейчас собираю основу интерфейса.</div><time class="msg-time">18:39 <span class="checks">✓✓</span></time></div></div>
+        <div class="message-row"><div class="avatar a1 tiny">М</div><div><div class="bubble incoming">Уже посмотрела! Очень красиво ✨</div><time class="msg-time">18:42</time></div></div>
+      </div>
+      <div class="typing" id="typing" hidden><span></span><span></span><span></span> Мира печатает</div>
+      <form class="composer" id="messageForm">
+        <button type="button" class="attach" title="Прикрепить файл">＋</button>
+        <input id="messageInput" autocomplete="off" placeholder="Написать сообщение..." aria-label="Текст сообщения">
+        <button type="button" class="emoji" title="Эмодзи">☺</button>
+        <button class="send-btn" type="submit" aria-label="Отправить">➤</button>
+      </form>
+      <div class="composer-hint">Enter — отправить <span>•</span> Shift + Enter — новая строка</div>
+    </main>
+
+    <aside class="details">
+      <div class="details-top"><span>ИНФОРМАЦИЯ</span><button class="icon-btn">×</button></div>
+      <div class="detail-profile">
+        <div class="avatar a1 hero-avatar" id="detailAvatar">М</div>
+        <h2 id="detailName">Мира</h2>
+        <p id="detailHandle">@mira</p>
+        <span class="profile-status"><i class="status-dot"></i> В сети</span>
+      </div>
+      <div class="quick-actions">
+        <button><span>♧</span>Звонок</button><button><span>⌕</span>Поиск</button><button><span>♧</span>Профиль</button>
+      </div>
+      <div class="detail-section"><div class="detail-title">О СЕБЕ</div><p id="detailAbout">Люблю дизайн, музыку и интересные идеи.</p></div>
+      <div class="detail-section"><div class="detail-title">МЕДИА И ФАЙЛЫ <span>0</span></div><div class="empty-media">Здесь появятся фотографии и файлы</div></div>
+      <div class="detail-section"><div class="detail-title">ДЕЙСТВИЯ</div><button class="danger-action">Заблокировать пользователя</button></div>
+    </aside>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
